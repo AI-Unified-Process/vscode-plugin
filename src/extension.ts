@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { BpmnEditorProvider } from './bpmnEditor';
+import { OpenQuestionsEditorProvider } from './openQuestionsEditor';
 import { SpecDiagnostics } from './diagnostics';
 import { DiagramViewProvider } from './diagramView';
 import { PlantUmlPreviewManager } from './plantumlPreview';
@@ -64,6 +65,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerCustomEditorProvider(BpmnEditorProvider.viewType, bpmnEditors, {
       webviewOptions: { retainContextWhenHidden: true },
     }),
+    vscode.window.registerCustomEditorProvider(
+      OpenQuestionsEditorProvider.viewType,
+      new OpenQuestionsEditorProvider(context.extensionUri, context.globalState),
+      { webviewOptions: { retainContextWhenHidden: true } },
+    ),
+    vscode.commands.registerCommand('aiup.openQuestions', () => OpenQuestionsEditorProvider.openWorkspaceQuestions()),
     vscode.commands.registerCommand('aiup.zoomInBpmn', () => bpmnEditors.zoomActive('in')),
     vscode.commands.registerCommand('aiup.zoomOutBpmn', () => bpmnEditors.zoomActive('out')),
     vscode.commands.registerCommand('aiup.zoomBpmnToFit', () => bpmnEditors.zoomActive('fit')),

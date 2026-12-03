@@ -1,7 +1,7 @@
 {
   "name": "aiup-navigator",
   "displayName": "AI Unified Process Navigator",
-  "description": "Navigate between @UseCase-annotated Java test methods and their Markdown specs — with a live activity diagram of the Use Case you are editing and a BPMN editor for process models.",
+  "description": "Navigate between @UseCase-annotated Java test methods and their Markdown specs — with a live activity diagram of the Use Case you are editing, a BPMN editor for process models and an editor for the open questions of the specification.",
   "version": "0.1.14",
   "publisher": "aiup",
   "license": "Apache-2.0",
@@ -26,7 +26,8 @@
     "traceability",
     "activity diagram",
     "bpmn",
-    "business process"
+    "business process",
+    "open questions"
   ],
   "activationEvents": [
     "onLanguage:java",
@@ -34,7 +35,9 @@
     "onLanguage:plantuml",
     "workspaceContains:**/*UC-*.md",
     "workspaceContains:**/*.puml",
-    "onCustomEditor:aiup.bpmnEditor"
+    "onCustomEditor:aiup.bpmnEditor",
+    "onCustomEditor:aiup.openQuestionsEditor",
+    "workspaceContains:**/open_questions.md"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -150,6 +153,11 @@
         "category": "AI Unified Process",
         "title": "Export BPMN Diagram as PNG",
         "icon": "$(device-camera)"
+      },
+      {
+        "command": "aiup.openQuestions",
+        "category": "AI Unified Process",
+        "title": "Open Questions"
       }
     ],
     "menus": {
@@ -304,6 +312,16 @@
         "selector": [
           {
             "filenamePattern": "*.bpmn"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "aiup.openQuestionsEditor",
+        "displayName": "Open Questions Editor",
+        "selector": [
+          {
+            "filenamePattern": "**/open_questions.md"
           }
         ],
         "priority": "default"

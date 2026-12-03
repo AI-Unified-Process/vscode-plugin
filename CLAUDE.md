@@ -34,6 +34,11 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
       must be mirrored in the IntelliJ plugin.
     - `javaScan.ts`: regex-based `@UseCase` scanner (VS Code has no Java PSI). Handles balanced parens, string
       escapes, and skips sibling annotations to find the annotated method name.
+    - `openQuestions.ts`: the open questions file of the aiup-core skill `open-questions`, ported from the studio
+      (UC-059 / UC-060): `OpenQuestionsDocument` reads and writes it (an unchanged question is written back
+      verbatim), plus validation, table order and filters, and `SpecificationElements` read from the Markdown of
+      `docs/`. Self-contained (no imports) because the IntelliJ plugin bundles an identical copy as
+      `bpmn-editor/src/open-questions/openQuestionsModel.ts` — keep the two in sync.
     - `commentScan.ts`: comment scanner per file extension (VS Code has no PSI comments), finds the Use Case markers of
       the implementation (`// UC-XXX BR-YYY: …`) through `locateUseCaseReferences` in `patterns.ts`. Also decides by
       workspace-relative path what counts as a test source (the stand-in for IntelliJ's test scope) or build output.
@@ -57,6 +62,13 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
       whose name starts with a Use Case ID (`ACTIVITY_USE_CASE_REF`, imported by the webview from `patterns.ts`)
       gets an "Open use case" context pad entry (a click in the read-only viewer); the webview posts
       `openUseCase {id}` and the extension opens the spec via `specFilesFor`.
+    - `openQuestionsEditor.ts`: the `aiup.openQuestionsEditor` custom text editor for `**/open_questions.md`. On
+      `ready` it sends `init {text, readOnly, user, files, layout}` — `user` is Git's `user.name`, `files` every Markdown
+      file below the folder of the open questions file (open documents win over the disk), refreshed as `setFiles`.
+      The webview posts `changed {text}`, which replaces the document text; document edits are pushed back as
+      `setText` (debounced). `open {path, line}` opens the file of an element (path is a URI), `openAsText` reopens
+      the file in the text editor. `layout {layout}` (`horizontal` | `vertical`, the switch in the toolbar) is
+      remembered in `globalState` and sent as `setLayout` to the other open editors. The command `aiup.openQuestions` finds or creates `docs/open_questions.md`.
 - **`webview/`** — browser code bundled by `esbuild.mjs` into `media/` (never committed), type-checked with its own
   `webview/tsconfig.json` (DOM lib):
     - `bpmnEditor.ts` + `bpmnEditor.css` → `media/bpmn-editor.{js,css}`: the editor webview.
@@ -65,6 +77,11 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
       `vscode.markdown.updateContent` from a source-keyed cache. Same script as the IntelliJ plugin's
       `bpmn-editor/src/preview.ts` apart from the update hook — keep them in sync, and keep the bpmn-js versions
       in line with the studio.
+    - `openQuestionsView.ts` + `openQuestionsEditor.css` (+ the entry `openQuestionsEditor.ts`) →
+      `media/open-questions-editor.{js,css}`: the open questions editor — toolbar with filters, table, detail
+      editor, in-page confirmations (never `alert`/`confirm`). `openQuestionsModel.ts` re-exports
+      `src/core/openQuestions.ts`. The view and the stylesheet are identical in the IntelliJ plugin
+      (`bpmn-editor/src/open-questions/`), which only has its own entry `main.ts` — keep them in sync.
 
 ## Convention contract with consumer projects
 

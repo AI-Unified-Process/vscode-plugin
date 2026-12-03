@@ -20,12 +20,13 @@ const options = {
 };
 
 // The BPMN editor webview and the BPMN fences of the Markdown preview run bpmn-js in
-// the browser; both are bundled into media/ (the editor with its stylesheet, the BPMN
+// the browser, the open questions editor its table and detail editor; both are bundled into media/ (the editor with its stylesheet, the BPMN
 // font inlined), so nothing is loaded from the network.
 const webviewOptions = {
   entryPoints: {
     'bpmn-editor': 'webview/bpmnEditor.ts',
     'bpmn-preview': 'webview/bpmnPreview.ts',
+    'open-questions-editor': 'webview/openQuestionsEditor.ts',
   },
   bundle: true,
   outdir: 'media',
@@ -44,5 +45,5 @@ if (watch) {
   console.log('watching…');
 } else {
   await Promise.all([esbuild.build(options), esbuild.build(webviewOptions)]);
-  console.log('built dist/extension.js, media/bpmn-editor.js, media/bpmn-preview.js');
+  console.log('built dist/extension.js, media/bpmn-editor.js, media/bpmn-preview.js, media/open-questions-editor.js');
 }
