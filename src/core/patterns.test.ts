@@ -52,6 +52,10 @@ describe('findDeclaredUseCaseId', () => {
     expect(findDeclaredUseCaseId('# UC-001: Titel\n\n**Use Case ID:** UC-002\n')).toBe('UC-002');
   });
 
+  it('accepts the German body line', () => {
+    expect(findDeclaredUseCaseId('# Use Case: Kunde suchen\n\n**Use-Case-ID:** UC-003  \n')).toBe('UC-003');
+  });
+
   it('falls back to the H1 title (German spec style)', () => {
     expect(findDeclaredUseCaseId('# UC-001: Kunde suchen\n\n## Hauptablauf\n')).toBe('UC-001');
   });

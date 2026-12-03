@@ -777,7 +777,7 @@ export class SpecificationElements {
   }
 }
 
-const USE_CASE_ID_LINE = /\*\*Use Case ID:\*\*\s*([SB]?UC-[A-Za-z0-9_-]+)/;
+const USE_CASE_ID_LINE = /\*\*Use[ -]Case[ -]ID:\*\*\s*([SB]?UC-[A-Za-z0-9_-]+)/;
 const REQUIREMENT_ID = /\b(?:FR|NFR|C)-\d+\b/g;
 const MAIN_SCENARIO_LABELS = ['main success scenario', 'hauptszenario', 'hauptablauf'];
 

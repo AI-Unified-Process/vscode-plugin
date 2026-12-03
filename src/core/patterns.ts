@@ -13,8 +13,8 @@
  *  - Test methods are annotated with `@UseCase(id = "UC-XXX", ...)`.
  */
 
-/** Matches the `**Use Case ID:** UC-XXX` declaration line. */
-export const USE_CASE_ID_LINE = /\*\*Use Case ID:\*\*\s*([SB]?UC-[A-Za-z0-9_-]+)/;
+/** Matches the `**Use Case ID:** UC-XXX` declaration line, or the German `**Use-Case-ID:** UC-XXX`. */
+export const USE_CASE_ID_LINE = /\*\*Use[ -]Case[ -]ID:\*\*\s*([SB]?UC-[A-Za-z0-9_-]+)/;
 
 /**
  * H1 title that declares the Use Case ID directly, e.g. `# UC-001: Kunde
