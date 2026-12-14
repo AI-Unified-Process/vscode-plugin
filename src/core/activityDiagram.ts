@@ -53,6 +53,19 @@ const NUMBERED_ITEM = /^(\d+)\.\s+(.*)$/;
  */
 const STEP_REFERENCE = /([SB]?UC-\d+\s+)?(?:Schritt|Step|schritt|step)\s+(\d+)/g;
 
+/**
+ * A step that terminates the use case, e.g. `Use case ends.`, `Der Use Case endet
+ * ohne Commit.` or `Anwendungsfall endet.`; a step that only may end it
+ * (`… fortgesetzt oder endet.`) starts differently and stays an activity.
+ */
+const USE_CASE_ENDS =
+  /^[\s*_]*(?:(?:der|the)\s+)?(?:use\s*case|anwendungsfall)\s+(?:ends|endet)\b/i;
+
+/** Whether the step ends the use case, so the diagram leads to the final node. */
+export function endsUseCase(step: string): boolean {
+  return USE_CASE_ENDS.test(step);
+}
+
 const TRIGGER_FIELD = '**Trigger:**';
 
 const FLOW_FIELD = '**Flow:**';
@@ -90,12 +103,19 @@ export function generatePlantUml(scenario: Scenario): string {
   }
   const byStep = flowsByStep(scenario);
   let source = '@startuml\nstart\n';
-  scenario.mainSteps.forEach((step, stepIndex) => {
-    source += `:${plantUmlLabel(`${stepIndex + 1}. ${step}`)};\n`;
+  for (const [stepIndex, step] of scenario.mainSteps.entries()) {
+    const ends = endsUseCase(step);
+    if (!ends) {
+      source += `:${plantUmlLabel(`${stepIndex + 1}. ${step}`)};\n`;
+    }
     for (const flow of byStep[stepIndex]) {
       source += plantUmlBranch(scenario, flow);
     }
-  });
+    if (ends) {
+      // the main flow ends here
+      break;
+    }
+  }
   source += 'stop\n@enduml\n';
   return source;
 }
@@ -104,7 +124,8 @@ export function generatePlantUml(scenario: Scenario): string {
  * The Mermaid flowchart equivalent of [generatePlantUml], rendered locally in
  * the diagram webview. Same structure: the main steps form the spine, each
  * alternative flow is a decision that branches into its own steps and rejoins
- * the spine before the next step.
+ * the spine before the next step — or leads to the end node when one of its
+ * steps ends the use case.
  */
 export function generateMermaid(scenario: Scenario): string {
   if (scenario.mainSteps.length === 0) {
@@ -122,11 +143,16 @@ export function generateMermaid(scenario: Scenario): string {
     }
     pending = [{ from: to }];
   };
+  // Edges into the end node from branches that end the use case, written after it.
+  const toEnd: string[] = [];
   let flowSeq = 0;
-  scenario.mainSteps.forEach((step, stepIndex) => {
-    const stepId = `s${stepIndex + 1}`;
-    out.push(`${stepId}["${mermaidLabel(`${stepIndex + 1}. ${step}`)}"]`);
-    connect(stepId);
+  for (const [stepIndex, step] of scenario.mainSteps.entries()) {
+    const ends = endsUseCase(step);
+    if (!ends) {
+      const stepId = `s${stepIndex + 1}`;
+      out.push(`${stepId}["${mermaidLabel(`${stepIndex + 1}. ${step}`)}"]`);
+      connect(stepId);
+    }
     for (const flow of byStep[stepIndex]) {
       flowSeq++;
       const code = flow.code ?? `A${scenario.flows.indexOf(flow) + 1}`;
@@ -134,24 +160,36 @@ export function generateMermaid(scenario: Scenario): string {
       const decisionId = `d${flowSeq}`;
       out.push(`${decisionId}{"${mermaidLabel(`${code}: ${condition}`)}"}`);
       connect(decisionId);
-      if (flow.steps.length > 0) {
-        let previous = decisionId;
-        flow.steps.forEach((flowStep, i) => {
-          const flowStepId = `f${flowSeq}_${i + 1}`;
-          out.push(`${flowStepId}["${mermaidLabel(`${code}.${i + 1} ${flowStep}`)}"]`);
-          out.push(
-            previous === decisionId
-              ? `${previous} -->|${code}| ${flowStepId}`
-              : `${previous} --> ${flowStepId}`,
-          );
-          previous = flowStepId;
-        });
+      const edge = (from: string, to: string) =>
+        from === decisionId ? `${from} -->|${code}| ${to}` : `${from} --> ${to}`;
+      let previous = decisionId;
+      let ended = false;
+      for (const [i, flowStep] of flow.steps.entries()) {
+        if (endsUseCase(flowStep)) {
+          // the branch leads to the end of the use case instead of rejoining the spine
+          toEnd.push(edge(previous, 'n_end'));
+          ended = true;
+          break;
+        }
+        const flowStepId = `f${flowSeq}_${i + 1}`;
+        out.push(`${flowStepId}["${mermaidLabel(`${code}.${i + 1} ${flowStep}`)}"]`);
+        out.push(edge(previous, flowStepId));
+        previous = flowStepId;
+      }
+      if (ended) {
+        pending = [{ from: decisionId }];
+      } else if (previous !== decisionId) {
         pending = [{ from: decisionId }, { from: previous }];
       }
     }
-  });
+    if (ends) {
+      // the main flow ends here
+      break;
+    }
+  }
   out.push('n_end([End])');
   connect('n_end');
+  out.push(...toEnd);
   return out.join('\n');
 }
 
@@ -291,9 +329,14 @@ function plantUmlBranch(scenario: Scenario, flow: AlternativeFlow): string {
   const flowLabel = flow.code ?? `A${scenario.flows.indexOf(flow) + 1}`;
   const condition = flow.trigger.trim() !== '' ? flow.trigger : flow.title;
   let source = `if (${plantUmlLabel(`${flowLabel}: ${condition}`)}) then (${flowLabel})\n`;
-  flow.steps.forEach((step, stepIndex) => {
+  for (const [stepIndex, step] of flow.steps.entries()) {
+    if (endsUseCase(step)) {
+      // the branch leads to the end of the use case instead of rejoining the flow
+      source += '  stop\n';
+      break;
+    }
     source += `  :${plantUmlLabel(`${flowLabel}.${stepIndex + 1} ${step}`)};\n`;
-  });
+  }
   source += 'endif\n';
   return source;
 }

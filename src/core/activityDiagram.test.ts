@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateMermaid, generatePlantUml, parse } from './activityDiagram';
+import { endsUseCase, generateMermaid, generatePlantUml, parse } from './activityDiagram';
 
 // Ported from the IntelliJ plugin's ActivityDiagramTest so both plugins keep
 // reading specs the same way.
@@ -134,7 +134,7 @@ describe('generatePlantUml', () => {
 
     const step4 = source.indexOf(':4. Das System zeigt die Details des Kunden an;');
     const branch4a = source.indexOf('if (4a: Auftrag öffnen) then (4a)');
-    const stop = source.indexOf('stop');
+    const stop = source.lastIndexOf('stop\n@enduml');
     expect(step4).toBeGreaterThanOrEqual(0);
     expect(branch4a).toBeGreaterThan(step4);
     expect(stop).toBeGreaterThan(branch4a);
@@ -156,9 +156,29 @@ describe('generatePlantUml', () => {
     // the UC-012 reference is not a step of this use case, so A2 branches at the end
     const step3 = source.indexOf(':3. Benutzer speichert');
     const branch = source.indexOf('if (A2:');
-    const stop = source.indexOf('stop');
+    const stop = source.lastIndexOf('stop\n@enduml');
     expect(step3).toBeLessThan(branch);
     expect(branch).toBeLessThan(stop);
+  });
+
+  it('leads a flow that ends the use case to the final node', () => {
+    const source = generatePlantUml(parse(spec));
+
+    expect(source).not.toContain('endet');
+    expect(source).toContain(
+      'if (A1: Das Markdown ist nicht lesbar [Schritt 2]) then (A1)\n' +
+        '  :A1.1 System zeigt eine Fehlermeldung.;\n' +
+        '  stop\n' +
+        'endif\n',
+    );
+  });
+
+  it('ends the main flow at a step that ends the use case', () => {
+    const source = generatePlantUml(
+      parse('## Main Success Scenario\n\n1. System speichert.\n2. Use case ends.\n'),
+    );
+
+    expect(source).toBe('@startuml\nstart\n:1. System speichert.;\nstop\n@enduml\n');
   });
 
   it('sanitizes labels', () => {
@@ -187,10 +207,33 @@ describe('generateMermaid', () => {
     // the A1 decision sits between step 2 and step 3
     expect(source).toContain('s2 --> d1');
     expect(source).toContain('d1 -->|A1| f1_1');
-    expect(source).toContain('f1_1 --> f1_2');
-    // both the pass-through and the branch end rejoin at step 3
+    // A1 ends the use case: its last step leads to the end, only the pass-through rejoins
+    expect(source).not.toContain('f1_2');
+    expect(source).toContain('f1_1 --> n_end');
     expect(source).toContain('d1 --> s3');
+    expect(source).not.toContain('f1_1 --> s3');
+  });
+
+  it('rejoins a branch that does not end the use case', () => {
+    const source = generateMermaid(parse(germanSpec));
+
+    expect(source).toContain('d1 -->|2a| f1_1');
     expect(source).toContain('f1_2 --> s3');
+    expect(source).toContain('d1 --> s3');
+  });
+
+  it('leads a flow consisting only of the end to the end node', () => {
+    const source = generateMermaid(
+      parse(
+        '## Main Success Scenario\n\n1. Benutzer öffnet.\n2. System speichert.\n\n' +
+          '## Alternative Flows\n\n### A1: Abbruch\n\n**Trigger:** Abbruch (step 1)\n\n' +
+          '1. Use case ends.\n',
+      ),
+    );
+
+    expect(source).toContain('d1 -->|A1| n_end');
+    expect(source).toContain('d1 --> s2');
+    expect(source.indexOf('n_end([End])')).toBeLessThan(source.indexOf('d1 -->|A1| n_end'));
   });
 
   it('escapes double quotes in labels', () => {
@@ -200,5 +243,20 @@ describe('generateMermaid', () => {
 
     expect(source).toContain('#quot;Speichern#quot;');
     expect(source).not.toMatch(/\["[^"]*"[^"]*"\]/);
+  });
+});
+
+describe('endsUseCase', () => {
+  it('recognises the end of the use case in English and German', () => {
+    expect(endsUseCase('Use case ends.')).toBe(true);
+    expect(endsUseCase('Der Use Case endet.')).toBe(true);
+    expect(endsUseCase('Use Case endet ohne Commit.')).toBe(true);
+    expect(endsUseCase('**Use case ends.**')).toBe(true);
+  });
+
+  it('keeps a possible end or a mention as an activity', () => {
+    expect(endsUseCase('Der Use Case wird bei Schritt 3 fortgesetzt oder endet.')).toBe(false);
+    expect(endsUseCase('System meldet, dass der Use Case endet.')).toBe(false);
+    expect(endsUseCase('Use case continues at step 2.')).toBe(false);
   });
 });
