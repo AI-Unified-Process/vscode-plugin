@@ -33,7 +33,9 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
       Ported from the IntelliJ `ActivityDiagram`; its tests are ported from `ActivityDiagramTest` — behaviour changes
       must be mirrored in the IntelliJ plugin.
     - `javaScan.ts`: regex-based `@UseCase` scanner (VS Code has no Java PSI). Handles balanced parens, string
-      escapes, and skips sibling annotations to find the annotated method name.
+      escapes, and skips sibling annotations to find the annotated method name. Also scans the C# attribute
+      `[UseCase("UC-XXX", Scenario = …, BusinessRules = [...])]` of .NET tests (`scanCSharpSource`, chosen by
+      `scanTestSource` for `*.cs`), skipping the other attribute sections (`[Fact]`, `[InlineData(…)]`).
     - `openQuestions.ts`: the open questions file of the aiup-core skill `open-questions`, ported from the studio
       (UC-059 / UC-060): `OpenQuestionsDocument` reads and writes it (an unchanged question is written back
       verbatim), plus validation, table order and filters, and `SpecificationElements` read from the Markdown of
@@ -53,7 +55,9 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
     - `diagnostics.ts`: the "Use Case ID has no matching spec" inspection.
     - `diagramView.ts`: the `aiup.diagram` webview view; renders Mermaid from a bundled `media/mermaid.min.js`
       (copied from node_modules by `esbuild.mjs` — never committed).
-    - `scaffold.ts`: one-time "Create UseCase.java" offer + command.
+    - `scaffold.ts`: one-time "Create UseCase.java" / "Create UseCaseAttribute.cs" offer (the latter when the
+      workspace has a `*.csproj`) + the two commands. The C# template is the attribute shape of the aiup-blazor-dotnet
+      test skills — keep them in line.
     - `bpmnEditor.ts`: the `aiup.bpmnEditor` custom text editor for `*.bpmn` — the bpmn-js modeler + properties
       panel of the AI Unified Process Studio, ported from the IntelliJ `BpmnFileEditor`. The webview posts
       `changed {xml}`, which replaces the document text; document edits are pushed back as `setXml` (debounced).

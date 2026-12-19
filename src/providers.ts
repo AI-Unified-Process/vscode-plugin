@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { commentSyntaxFor, scanUseCaseMarkers, UseCaseMarker } from './core/commentScan';
 import { isBusinessRuleId, referenceLabel, UseCaseReference, USE_CASE_ID_LINE } from './core/patterns';
 import { classifySpecLine, implementationSite, SpecSite } from './core/specSites';
-import { scanJavaSource, JavaUseCaseAnnotation } from './core/javaScan';
+import { scanTestSource, JavaUseCaseAnnotation } from './core/javaScan';
 import { ImplementationMarkerRef, TestClassRef, TestMethodRef, WorkspaceIndex } from './workspaceIndex';
 
 /** A navigation target with the labels shown in the picker. */
@@ -245,10 +245,10 @@ export class SpecNavigationProvider implements vscode.DefinitionProvider, vscode
   }
 }
 
-// ---- java side ------------------------------------------------------------
+// ---- java / c# side -------------------------------------------------------
 
 function annotationsIn(document: vscode.TextDocument): JavaUseCaseAnnotation[] {
-  return scanJavaSource(document.getText()).annotations;
+  return scanTestSource(document.uri.path, document.getText()).annotations;
 }
 
 export class JavaUseCaseCodeLensProvider implements vscode.CodeLensProvider {
@@ -318,7 +318,7 @@ export class JavaUseCaseNavigationProvider
       if (!annotation.id) {
         return [];
       }
-      // On a string inside businessRules = {...} — the matching BR heading.
+      // On a string inside businessRules = {...} / BusinessRules = [...] — the matching BR heading.
       for (const rule of annotation.businessRules) {
         if (offset >= rule.start - 1 && offset <= rule.end + 1) {
           const target = this.index.businessRuleLocation(annotation.id, rule.value);

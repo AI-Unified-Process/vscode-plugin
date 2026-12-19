@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scanJavaSource } from './javaScan';
+import { scanCSharpSource, scanJavaSource, scanTestSource } from './javaScan';
 
 const source = `package com.example.petclinic;
 
@@ -75,5 +75,79 @@ describe('scanJavaSource', () => {
       true,
     );
     expect(scanJavaSource(source).hasAnnotationType).toBe(false);
+  });
+});
+
+const csharpSource = `namespace ShopOrders.Tests;
+
+public class UC002CancelOrderTest
+{
+    [Fact]
+    [UseCase("UC-002")]
+    public async Task CancelsOrder() { }
+
+    [Fact]
+    [UseCase("UC-002", Scenario = "A6: Keine Berechtigung", BusinessRules = ["BR-005"], Requirements = ["C-001"])]
+    public async Task RejectsWithoutPermission()
+    {
+        if (true) { }
+    }
+
+    [Theory, UseCase("UC-003", BusinessRules = new[] { "BR-001", "BR-002" })]
+    [InlineData(1, 2)]
+    // a comment (with parens)
+    public void Multiple(int a, int b) { }
+
+    [method: Traceability.UseCaseAttribute(id: "UC-004", BusinessRules = "BR-007")]
+    public Task<IReadOnlyList<int>> Single() => default!;
+}
+`;
+
+describe('scanCSharpSource', () => {
+  it('finds all [UseCase] attributes with their arguments', () => {
+    const { annotations } = scanCSharpSource(csharpSource);
+
+    expect(annotations.map((a) => a.id)).toEqual(['UC-002', 'UC-002', 'UC-003', 'UC-004']);
+    expect(annotations[0].scenario).toBeUndefined();
+    expect(annotations[0].businessRules).toEqual([]);
+    expect(annotations[1].scenario).toBe('A6: Keine Berechtigung');
+    expect(annotations[1].businessRules.map((r) => r.value)).toEqual(['BR-005']);
+    expect(annotations[2].businessRules.map((r) => r.value)).toEqual(['BR-001', 'BR-002']);
+    expect(annotations[3].businessRules.map((r) => r.value)).toEqual(['BR-007']);
+  });
+
+  it('resolves the method name, skipping the other attribute sections', () => {
+    const { annotations } = scanCSharpSource(csharpSource);
+
+    expect(annotations.map((a) => a.methodName)).toEqual([
+      'CancelsOrder',
+      'RejectsWithoutPermission',
+      'Multiple',
+      'Single',
+    ]);
+  });
+
+  it('records the offsets of the id literal and the business rules', () => {
+    const { annotations } = scanCSharpSource(csharpSource);
+    const { idStart, idEnd, businessRules } = annotations[1];
+
+    expect(csharpSource.slice(idStart, idEnd)).toBe('UC-002');
+    expect(csharpSource.slice(businessRules[0].start, businessRules[0].end)).toBe('BR-005');
+  });
+
+  it('reports the containing class and the attribute type declaration', () => {
+    const result = scanCSharpSource(csharpSource);
+
+    expect(result.className).toBe('UC002CancelOrderTest');
+    expect(result.hasAnnotationType).toBe(false);
+    expect(
+      scanCSharpSource('public sealed class UseCaseAttribute(string id) : Attribute { }')
+        .hasAnnotationType,
+    ).toBe(true);
+  });
+
+  it('is chosen by the file extension', () => {
+    expect(scanTestSource('/x/Test.cs', csharpSource).annotations).toHaveLength(4);
+    expect(scanTestSource('/x/Test.java', csharpSource).annotations).toHaveLength(0);
   });
 });

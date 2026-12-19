@@ -16,7 +16,7 @@ import {
   SpecCodeLensProvider,
   SpecNavigationProvider,
 } from './providers';
-import { createUseCaseJava, maybeOfferScaffold } from './scaffold';
+import { createUseCaseAttribute, createUseCaseJava, maybeOfferScaffold } from './scaffold';
 import { WorkspaceIndex } from './workspaceIndex';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -30,7 +30,10 @@ export function activate(context: vscode.ExtensionContext): void {
   const plantUmlTarget = (uri?: vscode.Uri): vscode.Uri | undefined =>
     uri ?? PlantUmlPreviewManager.activeSource()?.uri;
 
-  const java = { language: 'java', scheme: 'file' };
+  const java: vscode.DocumentSelector = [
+    { language: 'java', scheme: 'file' },
+    { language: 'csharp', scheme: 'file' },
+  ];
   const markdown = { language: 'markdown', scheme: 'file' };
   const code = { scheme: 'file', pattern: `**/*.{${COMMENT_FILE_EXTENSIONS.join(',')}}` };
   const commentNavigation = new CommentMarkerNavigationProvider(index);
@@ -62,6 +65,7 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.commands.executeCommand('aiup.diagram.focus'),
     ),
     vscode.commands.registerCommand('aiup.createUseCaseJava', createUseCaseJava),
+    vscode.commands.registerCommand('aiup.createUseCaseAttribute', createUseCaseAttribute),
     vscode.window.registerCustomEditorProvider(BpmnEditorProvider.viewType, bpmnEditors, {
       webviewOptions: { retainContextWhenHidden: true },
     }),

@@ -25,9 +25,23 @@ public @interface UseCase {
 }
 ```
 
+.NET test projects use a C# attribute named `UseCase` / `UseCaseAttribute` instead (as created by the
+aiup-blazor-dotnet test skills); the id is the first argument, `Scenario` and `BusinessRules` work like their Java
+counterparts (`BusinessRules` as collection expression `["BR-005"]`, `new[] { "BR-005" }` or a single string):
+
+```csharp
+[Fact]
+[UseCase("UC-002", Scenario = "A6: Keine Berechtigung", BusinessRules = ["BR-005"], Requirements = ["C-001"])]
+public async Task RejectsWithoutPermission() { … }
+```
+
 When the extension opens a workspace that contains Markdown Use Case specs but no `UseCase` annotation type, it shows
 a one-time notification with a **Create UseCase.java** action: pick a source root and a package and the file is
 scaffolded for you (also available any time via the **AI Unified Process: Create UseCase.java Annotation** command).
+In a workspace with `*.csproj` files it offers **Create UseCaseAttribute.cs** instead (both in a mixed workspace): pick
+a project (test projects first) and confirm the namespace (its `<RootNamespace>` or project name), and
+`Traceability/UseCaseAttribute.cs` is created with the attribute shape of the aiup-blazor-dotnet test skills (also via **AI Unified Process: Create
+UseCaseAttribute.cs (.NET)**).
 
 ## Features
 
@@ -234,5 +248,6 @@ Then in VS Code: `Extensions` panel → `…` menu → `Install from VSIX...`.
 
 * The spec lookup scans Markdown files in the workspace and keeps them in an in-memory index refreshed by file
   watchers. For typical AI Unified Process repos this is fast because the spec folder is small.
-* Java files are scanned with a lightweight regex-based reader (no Java language server required). If you rename the
+* Java and C# files are scanned with a lightweight regex-based reader (no language server required); C# files below
+  `bin/` and `obj/` are skipped. If you rename the
   annotation, the lookup still works as long as it is called `UseCase`.

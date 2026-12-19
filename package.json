@@ -31,6 +31,7 @@
   ],
   "activationEvents": [
     "onLanguage:java",
+    "onLanguage:csharp",
     "onLanguage:markdown",
     "onLanguage:plantuml",
     "workspaceContains:**/*UC-*.md",
@@ -93,6 +94,11 @@
         "command": "aiup.createUseCaseJava",
         "category": "AI Unified Process",
         "title": "Create UseCase.java Annotation"
+      },
+      {
+        "command": "aiup.createUseCaseAttribute",
+        "category": "AI Unified Process",
+        "title": "Create UseCaseAttribute.cs (.NET)"
       },
       {
         "command": "aiup.previewPlantUml",

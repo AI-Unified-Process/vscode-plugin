@@ -20,7 +20,7 @@ import {
   scanUseCaseMarkers,
   UseCaseMarker,
 } from './core/commentScan';
-import { JavaScanResult, JavaUseCaseAnnotation, scanJavaSource } from './core/javaScan';
+import { isCSharpPath, isTestScanPath, JavaScanResult, JavaUseCaseAnnotation, scanTestSource } from './core/javaScan';
 import { computeLineStarts, offsetToPosition } from './core/textPos';
 
 interface SpecFileEntry {
@@ -166,10 +166,14 @@ export class WorkspaceIndex implements vscode.Disposable {
         content: text,
         declaredId: findDeclaredUseCaseId(text),
       });
-    } else if (path.endsWith('.java')) {
+    } else if (
+      isTestScanPath(path) &&
+      // Generated C# below bin/ and obj/ is never a test.
+      !(isCSharpPath(path) && isIgnoredPath(vscode.workspace.asRelativePath(uri, false)))
+    ) {
       this.javas.set(uri.toString(), {
         uri,
-        scan: scanJavaSource(text),
+        scan: scanTestSource(path, text),
         lineStarts: computeLineStarts(text),
       });
     } else if (!markersChanged) {
@@ -236,6 +240,16 @@ export class WorkspaceIndex implements vscode.Disposable {
   hasAnyUseCaseSpec(): boolean {
     for (const entry of this.specs.values()) {
       if (isSpecFileName(entry.nameWithoutExtension) || entry.declaredId !== undefined) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** True if the workspace has at least one Java file. */
+  hasJavaFiles(): boolean {
+    for (const key of this.javas.keys()) {
+      if (key.endsWith('.java')) {
         return true;
       }
     }
@@ -430,12 +444,12 @@ export class WorkspaceIndex implements vscode.Disposable {
     return [...byKey.values()];
   }
 
-  /** The scan result for a Java file, if it is indexed. */
+  /** The scan result for a Java or C# file, if it is indexed. */
   javaScanFor(uri: vscode.Uri): { scan: JavaScanResult; lineStarts: number[] } | undefined {
     return this.javas.get(uri.toString());
   }
 
-  /** All indexed Java files (for workspace-wide diagnostics). */
+  /** All indexed Java and C# files (for workspace-wide diagnostics). */
   allJavaFiles(): { uri: vscode.Uri; scan: JavaScanResult; lineStarts: number[] }[] {
     return [...this.javas.values()];
   }
