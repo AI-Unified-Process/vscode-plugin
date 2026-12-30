@@ -300,7 +300,7 @@ function findAnnotatedMethod(text: string, from: number): { name: string; start:
  * [from]. String and char literals and comments are skipped. Returns -1 if
  * unbalanced.
  */
-function findClosing(text: string, from: number, open: string, close: string): number {
+export function findClosing(text: string, from: number, open: string, close: string): number {
   let depth = 1;
   let i = from;
   while (i < text.length) {
@@ -330,6 +330,6 @@ function findClosing(text: string, from: number, open: string, close: string): n
   return -1;
 }
 
-function unescapeJava(literal: string): string {
+export function unescapeJava(literal: string): string {
   return literal.replace(/\\(.)/g, '$1');
 }

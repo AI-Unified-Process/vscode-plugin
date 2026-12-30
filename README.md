@@ -35,6 +35,19 @@ counterparts (`BusinessRules` as collection expression `["BR-005"]`, `new[] { "B
 public async Task RejectsWithoutPermission() { … }
 ```
 
+Architecture tests link to architecture decision records (ADRs) through an annotation named `ArchitectureDecision`, or
+the C# attribute `ArchitectureDecision` / `ArchitectureDecisionAttribute`. The aiup-core skill `/architecture-test`
+creates it in this shape; it is also looked up by short name:
+
+```java
+@Target({ElementType.TYPE, ElementType.FIELD, ElementType.METHOD})
+@Retention(RetentionPolicy.RUNTIME)
+@Documented
+public @interface ArchitectureDecision {
+    String[] value();
+}
+```
+
 When the extension opens a workspace that contains Markdown Use Case specs but no `UseCase` annotation type, it shows
 a one-time notification with a **Create UseCase.java** action: pick a source root and a package and the file is
 scaffolded for you (also available any time via the **AI Unified Process: Create UseCase.java Annotation** command).
@@ -167,6 +180,13 @@ A second **N implementation markers** lens on the same lines jumps to the code c
 * `**Use Case ID:** UC-XXX` — or the H1 title `# UC-XXX: …` when the spec has no such line — jumps to every marker
   of the Use Case.
 
+Between architecture tests and ADRs:
+
+* A **Decision: ADR-XXX** lens above `@ArchitectureDecision("ADR-XXX")` (Java) or `[ArchitectureDecision("ADR-XXX")]`
+  (C#) jumps to that ADR. The marker may sit on a field, as ArchUnit rules usually are, on a method or on a class, and
+  may name several ADRs (`{"ADR-003", "ADR-007"}`), which offers a quick pick.
+* An **N architecture tests** lens on the H1 title of an ADR jumps to the rules that carry its ID.
+
 ### Go to Definition and Find References
 
 Both work in both directions, mirroring the CodeLenses:
@@ -177,6 +197,8 @@ Both work in both directions, mirroring the CodeLenses:
   the corresponding test methods or test classes. Find References adds the Use Case markers in code comments.
 * On a marker in a code comment (`// UC-XXX BR-YYY: …`) — Go to Definition opens the spec line, Find References also
   lists the tests and the other markers.
+* On `@ArchitectureDecision("ADR-XXX")` — Go to Definition opens the ADR, Find References also lists the other
+  architecture tests of that ADR. On the H1 title of an ADR — its architecture tests.
 
 ### Diagnostics
 
@@ -222,6 +244,9 @@ matched three ways:
   (`petclinic-UC-002-*.md`, `*-SUC-*.md`, `*-BUC-*.md`).
 * **By body line** — a `**Use Case ID:** UC-XXX` declaration anywhere in the file.
 * **By title** — an H1 starting with the ID, e.g. `# UC-001: Kunde suchen` (used when no body line exists).
+
+An ADR is a Markdown file with its ID at the start of the file name (`ADR-003-views-call-services.md`) or, when the name
+has none, of the H1 title (`# ADR-003: Views call services`).
 
 ## Build
 

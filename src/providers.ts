@@ -60,7 +60,7 @@ function classTargets(classes: TestClassRef[]): NavigationTarget[] {
   return classes.map((cls) => ({ location: cls.location, label: cls.className }));
 }
 
-function specTargets(locations: vscode.Location[]): NavigationTarget[] {
+export function specTargets(locations: vscode.Location[]): NavigationTarget[] {
   return locations.map((location) => ({
     location,
     label: `${basename(location.uri)}:${location.range.start.line + 1}`,
@@ -86,7 +86,7 @@ function basename(uri: vscode.Uri): string {
   return uri.path.slice(uri.path.lastIndexOf('/') + 1);
 }
 
-function countLabel(count: number, singular: string): string {
+export function countLabel(count: number, singular: string): string {
   return count === 1 ? `1 ${singular}` : `${count} ${singular}s`;
 }
 

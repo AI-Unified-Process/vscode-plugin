@@ -6,6 +6,12 @@ import { DiagramViewProvider } from './diagramView';
 import { PlantUmlPreviewManager } from './plantumlPreview';
 import { COMMENT_FILE_EXTENSIONS } from './core/commentScan';
 import {
+  ArchitectureTestCodeLensProvider,
+  ArchitectureTestNavigationProvider,
+  DecisionCodeLensProvider,
+  DecisionNavigationProvider,
+} from './decisionProviders';
+import {
   CommentMarkerCodeLensProvider,
   CommentMarkerNavigationProvider,
   JavaUseCaseCodeLensProvider,
@@ -39,6 +45,8 @@ export function activate(context: vscode.ExtensionContext): void {
   const commentNavigation = new CommentMarkerNavigationProvider(index);
   const javaNavigation = new JavaUseCaseNavigationProvider(index);
   const specNavigation = new SpecNavigationProvider(index);
+  const architectureTestNavigation = new ArchitectureTestNavigationProvider(index);
+  const decisionNavigation = new DecisionNavigationProvider(index);
 
   context.subscriptions.push(
     index,
@@ -57,6 +65,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerReferenceProvider(java, javaNavigation),
     vscode.languages.registerDefinitionProvider(markdown, specNavigation),
     vscode.languages.registerReferenceProvider(markdown, specNavigation),
+    vscode.languages.registerCodeLensProvider(java, new ArchitectureTestCodeLensProvider(index)),
+    vscode.languages.registerDefinitionProvider(java, architectureTestNavigation),
+    vscode.languages.registerReferenceProvider(java, architectureTestNavigation),
+    vscode.languages.registerCodeLensProvider(markdown, new DecisionCodeLensProvider(index)),
+    vscode.languages.registerDefinitionProvider(markdown, decisionNavigation),
+    vscode.languages.registerReferenceProvider(markdown, decisionNavigation),
     vscode.commands.registerCommand(
       OPEN_LOCATIONS_COMMAND,
       (targets: NavigationTarget[], title: string) => openLocations(targets, title),
