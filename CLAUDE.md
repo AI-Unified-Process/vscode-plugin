@@ -36,6 +36,9 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
       escapes, and skips sibling annotations to find the annotated method name. Also scans the C# attribute
       `[UseCase("UC-XXX", Scenario = …, BusinessRules = [...])]` of .NET tests (`scanCSharpSource`, chosen by
       `scanTestSource` for `*.cs`), skipping the other attribute sections (`[Fact]`, `[InlineData(…)]`).
+    - `decisionScan.ts`: scanner for the marker of architecture tests, `@ArchitectureDecision("ADR-XXX")` /
+      `[ArchitectureDecision("ADR-XXX")]` (aiup-core skill `architecture-test`). The marker sits on fields and classes
+      too, so it finds the annotated declaration itself instead of using the method search of `javaScan.ts`.
     - `openQuestions.ts`: the open questions file of the aiup-core skill `open-questions`, ported from the studio
       (UC-059 / UC-060): `OpenQuestionsDocument` reads and writes it (an unchanged question is written back
       verbatim), plus validation, table order and filters, and `SpecificationElements` read from the Markdown of
@@ -52,6 +55,8 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
       `specSiteTargets` is the single resolution point for Markdown sites so all three providers stay in sync;
       `implementationSite` (`specSites.ts`) is the same for the spec-to-marker lens, a port of the IntelliJ
       `SpecToImplementationLineMarkerProvider`. The index keeps only the markers of code files, not their text.
+    - `decisionProviders.ts`: CodeLens + Definition + Reference providers between ADRs and architecture tests, a port of
+      the IntelliJ `DecisionLineMarkerProviders.kt`. An ADR's only site is its H1 title.
     - `diagnostics.ts`: the "Use Case ID has no matching spec" inspection.
     - `diagramView.ts`: the `aiup.diagram` webview view; renders Mermaid from a bundled `media/mermaid.min.js`
       (copied from node_modules by `esbuild.mjs` — never committed).
@@ -92,5 +97,6 @@ Two layers, split so the convention logic stays unit-testable without a VS Code 
 Same as the IntelliJ plugin (see `../intellij-plugin/CLAUDE.md`): annotation type `UseCase` with `id` / `scenario` /
 `businessRules`; IDs `UC-XXX` or `SUC-XXX` / `BUC-XXX`; specs matched by file name, `**Use Case ID:**` body line, or
 H1 title; business rules as `### BR-XXX` headings or `- **BR-XXX:** …` bullets; main flow headings in English and
-German; alt flows coded `A1` or step-coded `3a`. When changing any pattern, change it in `src/core/patterns.ts` only
-and mirror the change in the IntelliJ plugin's `UseCaseIndex`.
+German; alt flows coded `A1` or step-coded `3a`; ADRs matched by `ADR-XXX` at the start of the file name or H1 title and
+named by `ArchitectureDecision` on fields, methods or classes. When changing any pattern, change it in `src/core/patterns.ts` only
+and mirror the change in the IntelliJ plugin's `UseCaseIndex` (`ArchitectureDecisionIndex` for the ADR patterns).

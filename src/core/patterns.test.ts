@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activityUseCaseId,
   fileNameMatchesUseCase,
+  findDeclaredDecisionId,
   findDeclaredUseCaseId,
   isBusinessRuleId,
   isSpecFileName,
@@ -187,5 +188,19 @@ describe('implementationSite', () => {
   it('has no site on the main scenario or outside a spec', () => {
     expect(implementationSite('## Main Success Scenario', 'UC-002', true)).toBeUndefined();
     expect(implementationSite('### BR-001: Lazy', undefined, false)).toBeUndefined();
+  });
+});
+
+describe('findDeclaredDecisionId', () => {
+  it('reads the ID from the file name or the H1 title', () => {
+    expect(findDeclaredDecisionId('ADR-003-views-call-services', '')).toBe('ADR-003');
+    expect(findDeclaredDecisionId('ADR-003', '# Views call services')).toBe('ADR-003');
+    expect(findDeclaredDecisionId('views', '\n# ADR-003: Views call services\n')).toBe('ADR-003');
+  });
+
+  it('does not take a file that only mentions an ADR for one', () => {
+    expect(findDeclaredDecisionId('README', '# Decisions\n\n# ADR-003\n')).toBeUndefined();
+    expect(findDeclaredDecisionId('UC-001-view', '# View\n\nSee ADR-003.')).toBeUndefined();
+    expect(findDeclaredDecisionId('ADR-XXX-template', '# ADR-XXX: <title>')).toBeUndefined();
   });
 });

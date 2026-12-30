@@ -2,7 +2,9 @@ import * as vscode from 'vscode';
 import {
   escapeRegExp,
   fileNameMatchesUseCase,
+  findDeclaredDecisionId,
   findDeclaredUseCaseId,
+  findTitleOffset,
   isMainScenarioLabel,
   isSpecFileName,
   isBusinessRuleId,
@@ -20,6 +22,7 @@ import {
   scanUseCaseMarkers,
   UseCaseMarker,
 } from './core/commentScan';
+import { DecisionAnnotation, scanDecisionAnnotations } from './core/decisionScan';
 import { isCSharpPath, isTestScanPath, JavaScanResult, JavaUseCaseAnnotation, scanTestSource } from './core/javaScan';
 import { computeLineStarts, offsetToPosition } from './core/textPos';
 
@@ -28,11 +31,14 @@ interface SpecFileEntry {
   nameWithoutExtension: string;
   content: string;
   declaredId?: string;
+  /** Set when the file is an architecture decision record. */
+  decisionId?: string;
 }
 
 interface JavaFileEntry {
   uri: vscode.Uri;
   scan: JavaScanResult;
+  decisions: DecisionAnnotation[];
   lineStarts: number[];
 }
 
@@ -56,6 +62,13 @@ export interface TestMethodRef {
   className?: string;
   location: vscode.Location;
   idRange: vscode.Range;
+}
+
+/** An architecture test: a field, method or class marked `@ArchitectureDecision`. */
+export interface ArchitectureTestRef {
+  name: string;
+  className?: string;
+  location: vscode.Location;
 }
 
 export interface TestClassRef {
@@ -160,11 +173,13 @@ export class WorkspaceIndex implements vscode.Disposable {
     const fileName = path.slice(path.lastIndexOf('/') + 1);
     const markersChanged = this.updateMarkers(uri, fileName, text);
     if (path.endsWith('.md')) {
+      const nameWithoutExtension = fileName.replace(/\.md$/, '');
       this.specs.set(uri.toString(), {
         uri,
-        nameWithoutExtension: fileName.replace(/\.md$/, ''),
+        nameWithoutExtension,
         content: text,
         declaredId: findDeclaredUseCaseId(text),
+        decisionId: findDeclaredDecisionId(nameWithoutExtension, text),
       });
     } else if (
       isTestScanPath(path) &&
@@ -174,6 +189,7 @@ export class WorkspaceIndex implements vscode.Disposable {
       this.javas.set(uri.toString(), {
         uri,
         scan: scanTestSource(path, text),
+        decisions: scanDecisionAnnotations(path, text),
         lineStarts: computeLineStarts(text),
       });
     } else if (!markersChanged) {
@@ -352,6 +368,41 @@ export class WorkspaceIndex implements vscode.Disposable {
       }
     }
     return undefined;
+  }
+
+  // ---- architecture decision queries --------------------------------------
+
+  /** The ID of the ADR a Markdown file holds, or undefined for any other file. */
+  decisionIdOf(uri: vscode.Uri): string | undefined {
+    return this.specs.get(uri.toString())?.decisionId;
+  }
+
+  /** The title line of the ADR(s) with the given ID. */
+  decisionLocations(decisionId: string): vscode.Location[] {
+    return [...this.specs.values()]
+      .filter((entry) => entry.decisionId === decisionId)
+      .map((entry) => {
+        const lineStarts = computeLineStarts(entry.content);
+        return new vscode.Location(
+          entry.uri,
+          toPosition({ lineStarts }, findTitleOffset(entry.content) ?? 0),
+        );
+      });
+  }
+
+  /** The fields, methods and classes marked with the ID of the ADR. */
+  architectureTestsFor(decisionId: string): ArchitectureTestRef[] {
+    return [...this.javas.values()]
+      .sort((a, b) => a.uri.path.localeCompare(b.uri.path))
+      .flatMap((entry) =>
+        entry.decisions
+          .filter(({ decisions }) => decisions.some((decision) => decision.value === decisionId))
+          .map((annotation) => ({
+            name: annotation.targetName ?? '(architecture test)',
+            className: entry.scan.className,
+            location: new vscode.Location(entry.uri, toPosition(entry, annotation.targetStart)),
+          })),
+      );
   }
 
   // ---- implementation marker queries --------------------------------------

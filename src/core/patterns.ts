@@ -11,6 +11,9 @@
  *    the German AI Unified Process spec style). The ID in the file name is a fallback,
  *    optionally preceded by a project prefix (`petclinic-UC-002-view.md`).
  *  - Test methods are annotated with `@UseCase(id = "UC-XXX", ...)`.
+ *  - Architecture decision records (ADRs) are Markdown files with the ID at the
+ *    start of the file name (`ADR-003-views-call-services.md`) or of the H1 title.
+ *  - Architecture tests are annotated with `@ArchitectureDecision("ADR-XXX")`.
  */
 
 /** Matches the `**Use Case ID:** UC-XXX` declaration line, or the German `**Use-Case-ID:** UC-XXX`. */
@@ -177,4 +180,32 @@ export function scenarioPrefix(scenario: string): string | undefined {
   const colon = scenario.indexOf(':');
   const prefix = (colon >= 0 ? scenario.slice(0, colon) : scenario).trim();
   return SCENARIO_CODE.test(prefix) ? prefix : undefined;
+}
+
+/** File name (without extension) of an ADR: `ADR-003-views-call-services`. */
+export const DECISION_FILE_NAME = /^(ADR-\d+)(?!\d)/;
+
+/** H1 title that declares the ADR ID, e.g. `# ADR-003: Views call services`. */
+export const DECISION_TITLE = /^#[ \t]+(ADR-\d+)(?!\d)/;
+
+/** The H1 title of a Markdown file. */
+const H1_TITLE = /^#[ \t]+\S.*$/m;
+
+/** The offset of the H1 title of a Markdown text, or undefined without one. */
+export function findTitleOffset(content: string): number | undefined {
+  return H1_TITLE.exec(content)?.index;
+}
+
+/**
+ * The ID of the ADR a Markdown file holds: the file name takes precedence, the
+ * H1 title is the fallback. Undefined for every other file.
+ */
+export function findDeclaredDecisionId(
+  nameWithoutExtension: string,
+  content: string,
+): string | undefined {
+  return (
+    DECISION_FILE_NAME.exec(nameWithoutExtension)?.[1] ??
+    DECISION_TITLE.exec(H1_TITLE.exec(content)?.[0] ?? '')?.[1]
+  );
 }
